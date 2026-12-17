@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>손오공 여의봉 발표자 룰렛</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tone.js: 외부 오디오 파일 없이 효과음 생성 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Google Fonts: 가독성 좋은 한글 폰트 (Jua, Noto Sans KR) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --gold: #fbbf24;
+      --gold-dark: #d97706;
+      --crimson: #dc2626;
+      --ink: #0f172a;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: radial-gradient(circle at 20% 20%, #31102f 0%, #160c24 45%, #090b1a 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-title {
+      font-family: 'Jua', sans-serif;
+    }
+
+    /* 배경 구름/기운 패턴 */
+    .cloud-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.14;
+      background-image:
+        radial-gradient(circle at 15% 25%, #fbbf24 0%, transparent 25%),
+        radial-gradient(circle at 85% 15%, #ef4444 0%, transparent 22%),
+        radial-gradient(circle at 75% 80%, #f59e0b 0%, transparent 28%),
+        radial-gradient(circle at 20% 85%, #8b5cf6 0%, transparent 25%);
+      z-index: 0;
+    }
+
+    /* 유리 질감 카드 */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    /* 룰렛 외곽 금빛 테두리 */
+    .wheel-frame {
+      box-shadow:
+        0 0 0 10px #451a03,
+        0 0 0 15px #fbbf24,
+        0 0 40px rgba(251, 191, 36, 0.45),
+        inset 0 0 25px rgba(0, 0, 0, 0.6);
+    }
+
+    /* 손오공 여의봉 애니메이션 */
+    .wukong-container {
+      transform-origin: bottom center;
+      transition: transform 0.2s ease;
+    }
+
+    @keyframes staffSwing {
+      0%   { transform: rotate(0deg) translateY(0); }
+      20%  { transform: rotate(-28deg) translateY(-10px) scale(1.06); }
+      45%  { transform: rotate(35deg) translateY(6px) scale(1.1); }
+      70%  { transform: rotate(-10deg) translateY(-3px); }
+      100% { transform: rotate(0deg) translateY(0); }
+    }
+
+    .swinging {
+      animation: staffSwing 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 근두운 둥실둥실 애니메이션 */
+    @keyframes floatCloud {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .floating {
+      animation: floatCloud 3s ease-in-out infinite;
+    }
+
+    /* 당첨 모달 등장 */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.7) translateY(20px); }
+      70% { opacity: 1; transform: scale(1.04) translateY(-4px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .pop-in {
+      animation: popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    /* 커스텀 버튼 */
+    .btn-gold {
+      background: linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #d97706 100%);
+      color: #451a03;
+      box-shadow: 0 6px 0 #92400e, 0 12px 24px rgba(245, 158, 11, 0.4);
+      transition: all 0.12s ease;
+    }
+    .btn-gold:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+    }
+    .btn-gold:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #92400e, 0 4px 10px rgba(245, 158, 11, 0.35);
+    }
+    .btn-gold:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-crimson {
+      background: linear-gradient(135deg, #f87171 0%, #dc2626 55%, #991b1b 100%);
+      color: #fff;
+      box-shadow: 0 5px 0 #7f1d1d, 0 10px 20px rgba(220, 38, 38, 0.35);
+      transition: all 0.12s ease;
+    }
+    .btn-crimson:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .btn-crimson:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #7f1d1d;
+    }
+
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(251, 191, 36, 0.45);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(251, 191, 36, 0.75);
+    }
+
+    /* 캔버스 반응형 */
+    #wheelCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="relative selection:bg-amber-400 selection:text-slate-950">
+  <div class="cloud-bg"></div>
+
+  <!-- 꽃가루 / 금빛 입자 캔버스 -->
+  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- 상단 알림 토스트 (alert 대체) -->
+  <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-[60] hidden">
+    <div class="bg-amber-400 text-slate-950 font-bold px-6 py-3 rounded-full shadow-2xl border-2 border-amber-100 flex items-center gap-2 text-base md:text-lg">
+      <span id="toastIcon">✨</span>
+      <span id="toastMsg">알림 메시지</span>
+    </div>
+  </div>
+
+  <!-- 전체 컨테이너 -->
+  <div class="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-6">
+    <!-- 헤더 -->
+    <header class="flex flex-wrap items-center justify-between gap-4 mb-5">
+      <div class="flex items-center gap-3 md:gap-4">
+        <div class="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-gradient-to-br from-amber-300 to-red-600 flex items-center justify-center shadow-lg border-2 border-amber-200 text-2xl md:text-3xl">
+          🐵
+        </div>
+        <div>
+          <h1 class="font-title text-2xl sm:text-3xl md:text-4xl text-amber-300 tracking-wide drop-shadow">
+            손오공 여의봉 발표자 룰렛
+          </h1>
+          <p class="text-xs sm:text-sm text-amber-100/80">
+            여의봉을 휘둘러 오늘의 서유기 주인공(발표자)을 뽑고 모둠을 나눠보세요!
+          </p>
+        </div>
+      </div>
+
+      <!-- 우측 컨트롤 버튼들 -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- 탭 전환 -->
+        <div class="bg-slate-900/80 p-1 rounded-2xl border border-amber-400/30 flex items-center">
+          <button id="tabRouletteBtn" class="px-4 py-2 rounded-xl font-bold text-sm sm:text-base transition-all bg-amber-400 text-slate-950 shadow">
+            🎡 발표자 룰렛
+          </button>
+          <button id="tabGroupBtn" class="px-4 py-2 rounded-xl font-bold text-sm sm:text-base transition-all text-amber-100 hover:bg-white/10">
+            👥 모둠 편성
+          </button>
+        </div>
+
+        <!-- 효과음 토글 -->
+        <button id="soundToggleBtn" title="효과음 켜기/끄기" class="p-3 rounded-2xl glass-panel text-amber-300 hover:bg-amber-400/20 transition text-lg sm:text-xl">
+          🔊
+        </button>
+
+        <!-- 전체화면 토글 (교실 TV용) -->
+        <button id="fullscreenBtn" title="전체화면" class="hidden sm:flex p-3 rounded-2xl glass-panel text-amber-300 hover:bg-amber-400/20 transition text-lg sm:text-xl">
+          ⛶
+        </button>
+      </div>
+    </header>
+
+    <!-- 메인 레이아웃 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- 좌측: 학생 명단 입력 패널 -->
+      <aside class="lg:col-span-4 glass-panel rounded-3xl p-5 md:p-6 order-2 lg:order-1">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-title text-xl md:text-2xl text-amber-300 flex items-center gap-2">
+            📜 학생 명단
+            <span id="studentCountBadge" class="text-sm font-sans font-bold bg-amber-400/20 text-amber-300 px-2.5 py-0.5 rounded-full border border-amber-400/40">
+              0명
+            </span>
+          </h2>
+          <button id="loadSampleBtn" class="text-xs sm:text-sm font-semibold text-amber-200 hover:text-amber-400 underline underline-offset-4">
+            예시 명단 넣기
+          </button>
+        </div>
+
+        <p class="text-xs sm:text-sm text-slate-300 mb-3">
+          엑셀·한글에서 복사한 명단을 그대로 붙여넣으세요.<br />
+          (줄바꿈, 쉼표, 띄어쓰기 모두 자동 인식)
+        </p>
+
+        <textarea
+          id="studentInput"
+          rows="7"
+          placeholder="예시:&#10;김민수&#10;이서연&#10;박지훈&#10;최유진"
+          class="w-full rounded-2xl bg-slate-950/70 border border-amber-400/30 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/30 outline-none p-4 text-slate-100 text-base leading-relaxed resize-y transition"
+        ></textarea>
+
+        <div class="grid grid-cols-2 gap-3 mt-3">
+          <button id="applyListBtn" class="btn-crimson py-3 rounded-2xl font-bold text-sm sm:text-base flex items-center justify-center gap-1.5">
+            <span>✅</span> 명단 적용
+          </button>
+          <button id="clearListBtn" class="py-3 rounded-2xl font-bold text-sm sm:text-base bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition flex items-center justify-center gap-1.5">
+            <span>🗑️</span> 비우기
+          </button>
+        </div>
+
+        <!-- 옵션 설정 -->
+        <div class="mt-5 pt-4 border-t border-amber-400/20 space-y-3">
+          <label class="flex items-center justify-between cursor-pointer select-none">
+            <span class="text-sm sm:text-base text-slate-200 font-medium">뽑힌 학생 자동 제외하기</span>
+            <input id="excludeWinnerCheck" type="checkbox" checked class="w-5 h-5 accent-amber-400 rounded cursor-pointer" />
+          </label>
+          <div class="flex items-center justify-between text-xs sm:text-sm text-amber-100/75">
+            <span>최근 뽑힌 발표자 기록</span>
+            <button id="resetHistoryBtn" class="text-amber-300 hover:underline">기록 초기화</button>
+          </div>
+          <div id="historyList" class="flex flex-wrap gap-2 min-h-[36px] bg-slate-950/50 rounded-2xl p-2.5 border border-white/10">
+            <span class="text-xs text-slate-400 m-auto">아직 뽑힌 학생이 없습니다.</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 우측: 룰렛 뷰 / 모둠 편성 뷰 -->
+      <main class="lg:col-span-8 order-1 lg:order-2">
+        <!-- [뷰 1] 발표자 룰렛 -->
+        <section id="rouletteView" class="glass-panel rounded-3xl p-5 sm:p-6 md:p-8 flex flex-col items-center relative overflow-hidden">
+          <!-- 상단 상태 배너 -->
+          <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="inline-flex items-center gap-2 bg-red-600/25 border border-red-400/40 text-red-200 px-4 py-1.5 rounded-full text-sm font-bold">
+              <span>🐵🐷🐸🐎</span>
+              <span>오늘의 서유기 인물 뽑기</span>
+            </div>
+            <div id="remainingBadge" class="text-sm sm:text-base font-bold text-amber-300 bg-slate-900/70 px-4 py-1.5 rounded-full border border-amber-400/30">
+              남은 학생: 0명
+            </div>
+          </div>
+
+          <!-- 룰렛 + 손오공 무대 -->
+          <div class="relative w-full flex flex-col md:flex-row items-center justify-center gap-6 md:gap-8 my-2">
+            <!-- 룰렛 본체 -->
+            <div class="relative w-[290px] h-[290px] sm:w-[370px] sm:h-[370px] md:w-[420px] md:h-[420px] shrink-0 flex items-center justify-center">
+              <!-- 상단 포인터(여의봉 화살촉) -->
+              <div class="absolute -top-5 left-1/2 -translate-x-1/2 z-20 drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)]">
+                <svg width="46" height="54" viewBox="0 0 46 54" fill="none">
+                  <path d="M23 52L4 14C4 6 12 2 23 2C34 2 42 6 42 14L23 52Z" fill="url(#ptrGrad)" stroke="#fef08a" stroke-width="3" />
+                  <circle cx="23" cy="15" r="5" fill="#7f1d1d" />
+                  <defs>
+                    <linearGradient id="ptrGrad" x1="23" y1="2" x2="23" y2="52" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#ef4444" />
+                      <stop offset="1" stop-color="#991b1b" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+
+              <!-- 캔버스 휠 -->
+              <div class="w-full h-full rounded-full wheel-frame relative overflow-hidden bg-slate-900">
+                <canvas id="wheelCanvas"></canvas>
+              </div>
+
+              <!-- 중앙 허브 버튼 (누르면 바로 회전) -->
+              <button id="centerSpinBtn" aria-label="룰렛 돌리기" class="absolute w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 border-4 border-red-700 shadow-2xl flex items-center justify-center text-red-900 font-title text-lg sm:text-xl hover:scale-105 active:scale-95 transition z-10 cursor-pointer">
+                발사!
+              </button>
+            </div>
+
+            <!-- 손오공 & 여의봉 일러스트 영역 -->
+            <div class="flex flex-col items-center justify-center floating">
+              <div id="wukongActor" class="wukong-container cursor-pointer select-none" title="클릭해서 여의봉 휘두르기!">
+                <!-- 손오공 + 여의봉 + 근두운 커스텀 SVG -->
+                <svg class="w-40 h-44 sm:w-48 sm:h-52 md:w-52 md:h-56 drop-shadow-[0_14px_24px_rgba(0,0,0,0.5)]" viewBox="0 0 220 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <!-- 근두운 -->
+                  <g opacity="0.95">
+                    <ellipse cx="110" cy="208" rx="74" ry="18" fill="#fef3c7" />
+                    <circle cx="62" cy="198" r="20" fill="#fffbeb" />
+                    <circle cx="96" cy="192" r="24" fill="#fef9c3" />
+                    <circle cx="136" cy="194" r="22" fill="#fffbeb" />
+                    <circle cx="164" cy="202" r="16" fill="#fde68a" />
+                  </g>
+
+                  <!-- 여의봉 (회전 중심점 느낌) -->
+                  <g transform="rotate(-24 125 130)">
+                    <rect x="24" y="114" width="188" height="14" rx="7" fill="url(#staffRed)" stroke="#7f1d1d" stroke-width="2" />
+                    <!-- 양끝 금장 -->
+                    <rect x="20" y="111" width="22" height="20" rx="5" fill="url(#goldBand)" stroke="#78350f" stroke-width="2" />
+                    <rect x="194" y="111" width="22" height="20" rx="5" fill="url(#goldBand)" stroke="#78350f" stroke-width="2" />
+                    <!-- 중간 장식 -->
+                    <rect x="108" y="112" width="10" height="18" rx="2" fill="#fde047" opacity="0.85" />
+                  </g>
+
+                  <!-- 손오공 망토 -->
+                  <path d="M84 124C64 134 52 162 58 186L98 176L84 124Z" fill="#dc2626" />
+
+                  <!-- 몸통 (노란/주황 도복) -->
+                  <rect x="82" y="122" width="56" height="58" rx="20" fill="#f59e0b" stroke="#92400e" stroke-width="3" />
+                  <!-- 허리띠 -->
+                  <rect x="82" y="152" width="56" height="11" fill="#dc2626" />
+                  <circle cx="110" cy="157" r="6" fill="#fde047" stroke="#92400e" stroke-width="2" />
+
+                  <!-- 머리 -->
+                  <circle cx="110" cy="84" r="38" fill="#fde68a" stroke="#92400e" stroke-width="3" />
+                  <!-- 머리카락 / 갈기 -->
+                  <path d="M72 80C66 56 84 36 110 36C136 36 154 56 148 80C140 62 126 56 110 56C94 56 80 62 72 80Z" fill="#b45309" />
+                  <!-- 긴고아 (황금 머리띠) -->
+                  <path d="M72 68C86 58 134 58 148 68" stroke="#facc15" stroke-width="8" stroke-linecap="round" />
+                  <path d="M100 59C104 51 116 51 120 59" stroke="#f59e0b" stroke-width="5" stroke-linecap="round" />
+                  <circle cx="110" cy="60" r="5" fill="#ef4444" stroke="#fef08a" stroke-width="2" />
+
+                  <!-- 눈/표정 -->
+                  <circle cx="96" cy="88" r="5.5" fill="#1e293b" />
+                  <circle cx="124" cy="88" r="5.5" fill="#1e293b" />
+                  <circle cx="98" cy="86" r="2" fill="#fff" />
+                  <circle cx="126" cy="86" r="2" fill="#fff" />
+                  <!-- 자신감 넘치는 미소 -->
+                  <path d="M98 104C104 111 116 111 122 104" stroke="#78350f" stroke-width="3.5" stroke-linecap="round" />
+                  <!-- 볼터치 -->
+                  <ellipse cx="86" cy="98" rx="6" ry="3.5" fill="#fca5a5" opacity="0.7" />
+                  <ellipse cx="134" cy="98" rx="6" ry="3.5" fill="#fca5a5" opacity="0.7" />
+
+                  <!-- 손 (여의봉 잡은 손) -->
+                  <circle cx="130" cy="128" r="10" fill="#fde68a" stroke="#92400e" stroke-width="2.5" />
+                  <circle cx="92" cy="144" r="10" fill="#fde68a" stroke="#92400e" stroke-width="2.5" />
+
+                  <!-- 정의 -->
+                  <defs>
+                    <linearGradient id="staffRed" x1="24" y1="114" x2="212" y2="114" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#ef4444" />
+                      <stop offset="0.5" stop-color="#b91c1c" />
+                      <stop offset="1" stop-color="#ef4444" />
+                    </linearGradient>
+                    <linearGradient id="goldBand" x1="0" y1="111" x2="0" y2="131" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#fef08a" />
+                      <stop offset="0.5" stop-color="#f59e0b" />
+                      <stop offset="1" stop-color="#b45309" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+              <p class="text-xs sm:text-sm font-bold text-amber-200/90 mt-1 text-center">
+                손오공을 클릭하거나 아래 버튼을 눌러<br />여의봉으로 룰렛을 돌리세요!
+              </p>
+            </div>
+          </div>
+
+          <!-- 하단 큰 실행 버튼 -->
+          <div class="w-full max-w-md mt-4 flex flex-col sm:flex-row gap-3">
+            <button id="spinBtn" class="btn-gold flex-1 py-4 px-6 rounded-2xl font-title text-2xl sm:text-3xl tracking-wide flex items-center justify-center gap-2 cursor-pointer">
+              <span>⚡</span> 여의봉으로 돌리기!
+            </button>
+          </div>
+        </section>
+
+        <!-- [뷰 2] 모둠 편성 -->
+        <section id="groupView" class="glass-panel rounded-3xl p-5 sm:p-6 md:p-8 hidden">
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div>
+              <h2 class="font-title text-2xl sm:text-3xl text-amber-300 flex items-center gap-2">
+                <span>👥</span> 랜덤 모둠 편성
+              </h2>
+              <p class="text-sm text-amber-100/75 mt-1">
+                입력한 학생 명단을 원하는 모둠 수로 균등하게 나눠드립니다.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="flex items-center gap-2 bg-slate-900/80 px-4 py-2 rounded-2xl border border-amber-400/30">
+                <label for="groupCountSelect" class="text-sm font-bold text-amber-200">모둠 수</label>
+                <select id="groupCountSelect" class="bg-slate-800 text-amber-300 font-bold text-lg rounded-xl px-3 py-1 outline-none border border-amber-400/40 cursor-pointer">
+                  <option value="2">2모둠</option>
+                  <option value="3">3모둠</option>
+                  <option value="4" selected>4모둠</option>
+                  <option value="5">5모둠</option>
+                  <option value="6">6모둠</option>
+                  <option value="7">7모둠</option>
+                  <option value="8">8모둠</option>
+                </select>
+              </div>
+              <button id="makeGroupsBtn" class="btn-gold px-6 py-3 rounded-2xl font-title text-xl flex items-center gap-2">
+                <span>🎲</span> 모둠 나누기!
+              </button>
+              <button id="copyGroupsBtn" class="py-3 px-4 rounded-2xl font-bold text-sm bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-400/30 transition">
+                📋 복사
+              </button>
+            </div>
+          </div>
+
+          <!-- 모둠 카드 그리드 -->
+          <div id="groupsGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 min-h-[260px]">
+            <div class="col-span-full flex flex-col items-center justify-center py-16 text-slate-400 bg-slate-950/40 rounded-3xl border border-dashed border-amber-400/30">
+              <span class="text-5xl mb-3">☁️</span>
+              <p class="text-lg font-bold text-amber-200/80">상단의 '모둠 나누기!' 버튼을 눌러주세요</p>
+              <p class="text-sm mt-1">학생들이 서유기 모둠으로 골고루 배정됩니다.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 당첨 발표 모달 (저팔계 / 사오정 당첨!) -->
+  <div id="winnerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="pop-in relative w-full max-w-lg rounded-[2rem] bg-gradient-to-b from-amber-300 via-amber-500 to-orange-600 p-1.5 shadow-[0_0_60px_rgba(251,191,36,0.65)]">
+      <div class="bg-slate-950 rounded-[1.75rem] p-7 sm:p-9 text-center relative overflow-hidden">
+        <!-- 배경 빛 -->
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_25%,rgba(251,191,36,0.28),transparent_65%)] pointer-events-none"></div>
+
+        <div class="relative z-10">
+          <div id="winnerRoleIcon" class="text-7xl sm:text-8xl mb-2 animate-bounce">🐷</div>
+          <p id="winnerRoleBadge" class="inline-block px-4 py-1 rounded-full bg-red-600 text-white font-bold text-sm sm:text-base mb-3 shadow">
+            오늘의 저팔계 당첨!
+          </p>
+          <h3 id="winnerNameText" class="font-title text-5xl sm:text-6xl text-amber-300 tracking-wide my-2 drop-shadow-[0_4px_12px_rgba(251,191,36,0.4)] break-keep">
+            홍길동
+          </h3>
+          <p class="text-amber-100/85 text-base sm:text-lg mb-7">
+            손오공의 여의봉이 선택했습니다!<br />자신감 있게 발표해 주세요! 🎤
+          </p>
+
+          <div class="flex flex-col sm:flex-row gap-3 justify-center">
+            <button id="closeModalBtn" class="btn-gold flex-1 py-3.5 rounded-2xl font-title text-xl cursor-pointer">
+              확인 (계속하기)
+            </button>
+            <button id="spinAgainBtn" class="btn-crimson flex-1 py-3.5 rounded-2xl font-title text-xl cursor-pointer">
+              한 명 더 뽑기!
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 전역 상태 & 상수
+    // =========================================================================
+    const SAMPLE_STUDENTS = [
+      '김민준', '이서연', '박도윤', '최지우', '정예준',
+      '강서윤', '조하준', '윤지민', '장주원', '임하은',
+      '한지호', '오수아', '서지후', '신지아', '권준서',
+      '황채원', '안시우', '송예나', '유건우', '전소율'
+    ];
+
+    // 룰렛 조각 색상 (동양 판타지 느낌의 선명한 팔레트)
+    const WHEEL_COLORS = [
+      '#dc2626', '#f59e0b', '#059669', '#2563eb',
+      '#7c3aed', '#db2777', '#ea580c', '#0d9488'
+    ];
+
+    const GROUP_ICONS = ['🐵', '🐷', '🐸', '🐎', '🐉', '☁️', '🍑', '🔥'];
+    const GROUP_TITLES = [
+      '1모둠 · 화과산', '2모둠 · 고노장', '3모둠 · 유사하', '4모둠 · 백룡마',
+      '5모둠 · 근두운', '6모둠 · 반도원', '7모둠 · 수렴동', '8모둠 · 천궁'
+    ];
+    const WINNER_ROLES = [
+      { name: '저팔계', icon: '🐷', badgeClass: 'bg-red-600 text-white', chipClass: 'bg-red-600/30 border-red-400/40' },
+      { name: '사오정', icon: '🐸', badgeClass: 'bg-emerald-600 text-white', chipClass: 'bg-emerald-600/30 border-emerald-400/40' },
+      { name: '삼장법사', icon: '🧘', badgeClass: 'bg-amber-500 text-slate-950', chipClass: 'bg-amber-500/30 border-amber-400/40' },
+      { name: '손오공', icon: '🐵', badgeClass: 'bg-orange-500 text-white', chipClass: 'bg-orange-500/30 border-orange-400/40' },
+      { name: '백룡마', icon: '🐎', badgeClass: 'bg-sky-500 text-white', chipClass: 'bg-sky-500/30 border-sky-400/40' },
+      { name: '우마왕', icon: '🐂', badgeClass: 'bg-violet-600 text-white', chipClass: 'bg-violet-600/30 border-violet-400/40' },
+      { name: '철선공주', icon: '🪭', badgeClass: 'bg-pink-600 text-white', chipClass: 'bg-pink-600/30 border-pink-400/40' },
+      { name: '홍해아', icon: '🔥', badgeClass: 'bg-rose-600 text-white', chipClass: 'bg-rose-600/30 border-rose-400/40' }
+    ];
+
+    let allStudents = [...SAMPLE_STUDENTS];
+    let remainingStudents = [...SAMPLE_STUDENTS];
+    let pickedHistory = [];
+    let currentGroups = [];
+
+    let currentRotation = 0; // 라디안
+    let isSpinning = false;
+    let soundEnabled = true;
+    let lastTickIndex = -1;
+
+    // DOM 요소 캐싱
+    const studentInput = document.getElementById('studentInput');
+    const studentCountBadge = document.getElementById('studentCountBadge');
+    const remainingBadge = document.getElementById('remainingBadge');
+    const historyList = document.getElementById('historyList');
+    const excludeWinnerCheck = document.getElementById('excludeWinnerCheck');
+
+    const wheelCanvas = document.getElementById('wheelCanvas');
+    const ctx = wheelCanvas.getContext('2d');
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const cCtx = confettiCanvas.getContext('2d');
+
+    const wukongActor = document.getElementById('wukongActor');
+    const spinBtn = document.getElementById('spinBtn');
+    const centerSpinBtn = document.getElementById('centerSpinBtn');
+
+    const winnerModal = document.getElementById('winnerModal');
+    const winnerNameText = document.getElementById('winnerNameText');
+    const winnerRoleIcon = document.getElementById('winnerRoleIcon');
+    const winnerRoleBadge = document.getElementById('winnerRoleBadge');
+
+    // =========================================================================
+    // 2. Tone.js 사운드 엔진 (외부 파일 없음)
+    // =========================================================================
+    let tickSynth = null;
+    let fanfareSynth = null;
+
+    function initAudio() {
+      if (!soundEnabled || typeof Tone === 'undefined') return;
+      if (Tone.context.state !== 'running') {
+        Tone.start().catch(() => {});
+      }
+      if (!tickSynth) {
+        tickSynth = new Tone.MembraneSynth({
+          pitchDecay: 0.02,
+          octaves: 2,
+          envelope: { attack: 0.001, decay: 0.05, sustain: 0 }
+        }).toDestination();
+        tickSynth.volume.value = -10;
+      }
+      if (!fanfareSynth) {
+        fanfareSynth = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: 'triangle' },
+          envelope: { attack: 0.02, decay: 0.25, sustain: 0.2, release: 0.8 }
+        }).toDestination();
+        fanfareSynth.volume.value = -6;
+      }
+    }
+
+    function playTickSound() {
+      if (!soundEnabled || !tickSynth) return;
+      try {
+        tickSynth.triggerAttackRelease('G5', '32n');
+      } catch (e) {}
+    }
+
+    function playSwingSound() {
+      if (!soundEnabled || !fanfareSynth) return;
+      try {
+        fanfareSynth.triggerAttackRelease(['C4', 'G4'], '8n');
+      } catch (e) {}
+    }
+
+    function playWinnerFanfare() {
+      if (!soundEnabled || !fanfareSynth) return;
+      try {
+        const now = Tone.now();
+        fanfareSynth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+        fanfareSynth.triggerAttackRelease(['D5', 'F5', 'A5'], '8n', now + 0.14);
+        fanfareSynth.triggerAttackRelease(['E5', 'G5', 'B5'], '8n', now + 0.28);
+        fanfareSynth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '2n', now + 0.44);
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. 유틸리티 (토스트 알림, 명단 파싱)
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg, icon = '✨') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2400);
+    }
+
+    function parseStudents(rawText) {
+      return rawText
+        .split(/[\n,\t\r]+/)
+        .map(s => s.trim())
+        .filter(s => s.length > 0);
+    }
+
+    function updateBadges() {
+      studentCountBadge.textContent = `${allStudents.length}명`;
+      remainingBadge.textContent = `남은 학생: ${remainingStudents.length}명`;
+      renderHistory();
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = '';
+      if (pickedHistory.length === 0) {
+        historyList.innerHTML = '<span class="text-xs text-slate-400 m-auto">아직 뽑힌 학생이 없습니다.</span>';
+        return;
+      }
+      pickedHistory.forEach((entry, idx) => {
+        const chip = document.createElement('span');
+        const chipStyle = entry.role.chipClass || 'bg-red-600/30 border-red-400/40';
+        chip.className = `inline-flex items-center gap-1 ${chipStyle} text-amber-200 border px-2.5 py-1 rounded-full text-xs font-bold`;
+        chip.textContent = `${idx + 1}. ${entry.role.icon} ${entry.name}`;
+        historyList.appendChild(chip);
+      });
+    }
+
+    // =========================================================================
+    // 4. 반응형 룰렛 캔버스 그리기
+    // =========================================================================
+    function resizeWheelCanvas() {
+      const rect = wheelCanvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const size = Math.max(200, Math.floor(rect.width));
+      wheelCanvas.width = size * dpr;
+      wheelCanvas.height = size * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawWheel();
+    }
+
+    function drawWheel() {
+      const dpr = window.devicePixelRatio || 1;
+      const size = wheelCanvas.width / dpr;
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = cx - 4;
+
+      ctx.clearRect(0, 0, size, size);
+
+      const list = remainingStudents.length > 0 ? remainingStudents : ['명단을 입력하세요'];
+      const count = list.length;
+      const arc = (Math.PI * 2) / count;
+
+      for (let i = 0; i < count; i++) {
+        const startAngle = currentRotation + i * arc;
+        const endAngle = startAngle + arc;
+
+        // 조각 채우기
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.closePath();
+
+        const baseColor = remainingStudents.length > 0
+          ? WHEEL_COLORS[i % WHEEL_COLORS.length]
+          : '#334155';
+        ctx.fillStyle = baseColor;
+        ctx.fill();
+
+        // 경계선
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.55)';
+        ctx.stroke();
+
+        // 텍스트 그리기
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(startAngle + arc / 2);
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+
+        // 학생 수에 따라 글자 크기 자동 조절
+        const fontSize = count <= 8 ? 22 : count <= 16 ? 18 : count <= 26 ? 14 : 11;
+        ctx.font = `700 ${fontSize}px "Noto Sans KR", sans-serif`;
+        ctx.shadowColor = 'rgba(0,0,0,0.6)';
+        ctx.shadowBlur = 4;
+
+        const label = list[i].length > 7 ? list[i].slice(0, 6) + '…' : list[i];
+        ctx.fillText(label, radius - 18, 0);
+        ctx.restore();
+      }
+    }
+
+    // 현재 상단 포인터(-PI/2)가 가리키는 인덱스 계산
+    function getPointerIndex() {
+      const count = remainingStudents.length;
+      if (count === 0) return -1;
+      const arc = (Math.PI * 2) / count;
+      const pointerAngle = (-Math.PI / 2 - currentRotation) % (Math.PI * 2);
+      const normalized = (pointerAngle + Math.PI * 2) % (Math.PI * 2);
+      return Math.floor(normalized / arc) % count;
+    }
+
+    // =========================================================================
+    // 5. 룰렛 회전 & 손오공 여의봉 액션
+    // =========================================================================
+    function spinRoulette() {
+      if (isSpinning) return;
+
+      if (remainingStudents.length === 0) {
+        if (allStudents.length > 0) {
+          remainingStudents = [...allStudents];
+          pickedHistory = [];
+          updateBadges();
+          drawWheel();
+          showToast('모든 학생을 뽑아 명단을 다시 채웠어요!', '🔄');
+        } else {
+          showToast('먼저 왼쪽에 학생 명단을 입력해 주세요!', '⚠️');
+          return;
+        }
+      }
+
+      initAudio();
+      playSwingSound();
+
+      // 손오공 여의봉 휘두르기 애니메이션
+      wukongActor.classList.remove('swinging');
+      void wukongActor.offsetWidth;
+      wukongActor.classList.add('swinging');
+
+      isSpinning = true;
+      spinBtn.disabled = true;
+      centerSpinBtn.disabled = true;
+
+      const startRotation = currentRotation;
+      // 6바퀴 ~ 9바퀴 랜덤 회전
+      const extraSpins = (6 + Math.random() * 3) * Math.PI * 2;
+      const randomOffset = Math.random() * Math.PI * 2;
+      const targetRotation = startRotation + extraSpins + randomOffset;
+      const duration = 4200; // 4.2초
+      const startTime = performance.now();
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        // easeOutQuart 감속 곡선
+        const eased = 1 - Math.pow(1 - progress, 4);
+
+        currentRotation = startRotation + (targetRotation - startRotation) * eased;
+        drawWheel();
+
+        // 조각 경계 지날 때마다 틱 소리
+        const idx = getPointerIndex();
+        if (idx !== lastTickIndex && progress < 0.99) {
+          lastTickIndex = idx;
+          playTickSound();
+        }
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          finishSpin();
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function finishSpin() {
+      isSpinning = false;
+      spinBtn.disabled = false;
+      centerSpinBtn.disabled = false;
+
+      const winnerIndex = getPointerIndex();
+      if (winnerIndex === -1) return;
+
+      const winnerName = remainingStudents[winnerIndex];
+      const randomRole = WINNER_ROLES[Math.floor(Math.random() * WINNER_ROLES.length)];
+      pickedHistory.push({ name: winnerName, role: randomRole });
+
+      if (excludeWinnerCheck.checked) {
+        remainingStudents.splice(winnerIndex, 1);
+      }
+
+      updateBadges();
+      drawWheel();
+
+      // 당첨 연출 (폭죽 + 팡파레 + 모달)
+      playWinnerFanfare();
+      launchConfetti();
+      winnerRoleIcon.textContent = randomRole.icon;
+      winnerRoleBadge.textContent = `오늘의 ${randomRole.name} 당첨!`;
+      winnerRoleBadge.className = `inline-block px-4 py-1 rounded-full font-bold text-sm sm:text-base mb-3 shadow ${randomRole.badgeClass}`;
+      winnerNameText.textContent = winnerName;
+      winnerModal.classList.remove('hidden');
+      winnerModal.classList.add('flex');
+    }
+
+    // =========================================================================
+    // 6. 폭죽 / 금빛 꽃가루 효과
+    // =========================================================================
+    let particles = [];
+    let confettiAnimId = null;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    function launchConfetti() {
+      resizeConfetti();
+      particles = [];
+      const colors = ['#fde047', '#f59e0b', '#ef4444', '#ffffff', '#fb7185', '#34d399'];
+      for (let i = 0; i < 120; i++) {
+        particles.push({
+          x: window.innerWidth / 2,
+          y: window.innerHeight / 2 - 40,
+          vx: (Math.random() - 0.5) * 18,
+          vy: (Math.random() - 0.7) * 18,
+          size: 6 + Math.random() * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          rotSpeed: (Math.random() - 0.5) * 12,
+          life: 1
+        });
+      }
+      if (!confettiAnimId) animateConfetti();
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      particles = particles.filter(p => p.life > 0.02);
+
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.35; // 중력
+        p.vx *= 0.99;
+        p.rotation += p.rotSpeed;
+        p.life -= 0.012;
+
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rotation * Math.PI) / 180);
+        cCtx.globalAlpha = Math.max(0, p.life);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        cCtx.restore();
+      }
+
+      if (particles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    // =========================================================================
+    // 7. 모둠 편성 로직
+    // =========================================================================
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function makeGroups() {
+      if (allStudents.length === 0) {
+        showToast('먼저 학생 명단을 입력하고 적용해 주세요!', '⚠️');
+        return;
+      }
+
+      const groupCount = parseInt(document.getElementById('groupCountSelect').value, 10);
+      const shuffled = shuffle(allStudents);
+      currentGroups = Array.from({ length: groupCount }, () => []);
+
+      shuffled.forEach((student, idx) => {
+        currentGroups[idx % groupCount].push(student);
+      });
+
+      const grid = document.getElementById('groupsGrid');
+      grid.innerHTML = '';
+
+      currentGroups.forEach((members, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-900/80 rounded-3xl p-4 sm:p-5 border border-amber-400/30 shadow-lg flex flex-col pop-in';
+        card.style.animationDelay = `${idx * 60}ms`;
+
+        const header = document.createElement('div');
+        header.className = 'flex items-center justify-between border-b border-amber-400/20 pb-2.5 mb-3';
+        header.innerHTML = `
+          <span class="font-title text-xl text-amber-300 flex items-center gap-2">
+            <span>${GROUP_ICONS[idx % GROUP_ICONS.length]}</span>
+            ${GROUP_TITLES[idx] || `${idx + 1}모둠`}
+          </span>
+          <span class="text-xs font-bold bg-amber-400/20 text-amber-200 px-2.5 py-0.5 rounded-full">
+            ${members.length}명
+          </span>
+        `;
+
+        const listEl = document.createElement('div');
+        listEl.className = 'flex flex-wrap gap-2';
+        members.forEach(name => {
+          const badge = document.createElement('span');
+          badge.className = 'bg-slate-800 hover:bg-amber-400 hover:text-slate-950 transition text-slate-100 font-semibold px-3 py-1.5 rounded-xl text-sm sm:text-base border border-white/10';
+          badge.textContent = name;
+          listEl.appendChild(badge);
+        });
+
+        card.appendChild(header);
+        card.appendChild(listEl);
+        grid.appendChild(card);
+      });
+
+      initAudio();
+      playSwingSound();
+      showToast(`${groupCount}개 모둠 편성 완료!`, '🎉');
+    }
+
+    function copyGroupsToClipboard() {
+      if (currentGroups.length === 0) {
+        showToast('복사할 모둠 결과가 없습니다.', '⚠️');
+        return;
+      }
+      const text = currentGroups
+        .map((members, idx) => `[${GROUP_TITLES[idx] || `${idx + 1}모둠`}] ${members.join(', ')}`)
+        .join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('모둠 편성 결과를 복사했어요!', '📋');
+      } catch (err) {
+        showToast('복사에 실패했습니다.', '❌');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 8. 이벤트 리스너 연결
+    // =========================================================================
+    // 탭 전환
+    const tabRouletteBtn = document.getElementById('tabRouletteBtn');
+    const tabGroupBtn = document.getElementById('tabGroupBtn');
+    const rouletteView = document.getElementById('rouletteView');
+    const groupView = document.getElementById('groupView');
+
+    tabRouletteBtn.addEventListener('click', () => {
+      rouletteView.classList.remove('hidden');
+      groupView.classList.add('hidden');
+      tabRouletteBtn.className = 'px-4 py-2 rounded-xl font-bold text-sm sm:text-base transition-all bg-amber-400 text-slate-950 shadow';
+      tabGroupBtn.className = 'px-4 py-2 rounded-xl font-bold text-sm sm:text-base transition-all text-amber-100 hover:bg-white/10';
+      resizeWheelCanvas();
+    });
+
+    tabGroupBtn.addEventListener('click', () => {
+      rouletteView.classList.add('hidden');
+      groupView.classList.remove('hidden');
+      tabGroupBtn.className = 'px-4 py-2 rounded-xl font-bold text-sm sm:text-base transition-all bg-amber-400 text-slate-950 shadow';
+      tabRouletteBtn.className = 'px-4 py-2 rounded-xl font-bold text-sm sm:text-base transition-all text-amber-100 hover:bg-white/10';
+    });
+
+    // 명단 관리
+    document.getElementById('applyListBtn').addEventListener('click', () => {
+      const parsed = parseStudents(studentInput.value);
+      if (parsed.length === 0) {
+        showToast('입력된 학생 이름이 없습니다.', '⚠️');
+        return;
+      }
+      allStudents = parsed;
+      remainingStudents = [...parsed];
+      pickedHistory = [];
+      updateBadges();
+      drawWheel();
+      showToast(`${allStudents.length}명의 명단을 적용했어요!`, '✅');
+    });
+
+    document.getElementById('clearListBtn').addEventListener('click', () => {
+      studentInput.value = '';
+      allStudents = [];
+      remainingStudents = [];
+      pickedHistory = [];
+      updateBadges();
+      drawWheel();
+      showToast('명단을 비웠습니다.', '🗑️');
+    });
+
+    document.getElementById('loadSampleBtn').addEventListener('click', () => {
+      studentInput.value = SAMPLE_STUDENTS.join('\n');
+      allStudents = [...SAMPLE_STUDENTS];
+      remainingStudents = [...SAMPLE_STUDENTS];
+      pickedHistory = [];
+      updateBadges();
+      drawWheel();
+      showToast('예시 명단 20명을 불러왔어요!', '🐵');
+    });
+
+    document.getElementById('resetHistoryBtn').addEventListener('click', () => {
+      remainingStudents = [...allStudents];
+      pickedHistory = [];
+      updateBadges();
+      drawWheel();
+      showToast('발표 기록을 초기화했어요!', '🔄');
+    });
+
+    // 룰렛 회전 트리거
+    spinBtn.addEventListener('click', spinRoulette);
+    centerSpinBtn.addEventListener('click', spinRoulette);
+    wukongActor.addEventListener('click', spinRoulette);
+
+    // 모달 제어
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      winnerModal.classList.add('hidden');
+      winnerModal.classList.remove('flex');
+    });
+
+    document.getElementById('spinAgainBtn').addEventListener('click', () => {
+      winnerModal.classList.add('hidden');
+      winnerModal.classList.remove('flex');
+      setTimeout(spinRoulette, 150);
+    });
+
+    winnerModal.addEventListener('click', (e) => {
+      if (e.target === winnerModal) {
+        winnerModal.classList.add('hidden');
+        winnerModal.classList.remove('flex');
+      }
+    });
+
+    // 모둠 버튼
+    document.getElementById('makeGroupsBtn').addEventListener('click', makeGroups);
+    document.getElementById('copyGroupsBtn').addEventListener('click', copyGroupsToClipboard);
+
+    // 효과음 토글
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    soundToggleBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundToggleBtn.textContent = soundEnabled ? '🔊' : '🔇';
+      showToast(soundEnabled ? '효과음이 켜졌습니다.' : '효과음이 꺼졌습니다.', soundEnabled ? '🔊' : '🔇');
+    });
+
+    // 전체화면 토글
+    document.getElementById('fullscreenBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+
+    // 키보드 스페이스바로 룰렛 돌리기 (수업 편의성)
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && document.activeElement !== studentInput && !rouletteView.classList.contains('hidden')) {
+        e.preventDefault();
+        if (!winnerModal.classList.contains('hidden')) {
+          winnerModal.classList.add('hidden');
+          winnerModal.classList.remove('flex');
+        } else {
+          spinRoulette();
+        }
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      resizeWheelCanvas();
+      resizeConfetti();
+    });
+
+    // 초기화
+    window.onload = function () {
+      studentInput.value = SAMPLE_STUDENTS.join('\n');
+      updateBadges();
+      resizeWheelCanvas();
+      resizeConfetti();
+    };
+  </script>
+</body>
+</html>
